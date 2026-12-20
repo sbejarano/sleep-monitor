@@ -1,0 +1,63 @@
+[agent]
+  interval = "10s"
+  flush_interval = "10s"
+
+# Every sensor topic: sleep/<room>/<device>/<signal>, JSON payload.
+# Time: a node sends either "ts" (unix ms, from internet time) or "age_ms" (how long ago the reading was
+# taken; nodes that don't need internet time). Telegraf stamps the arrival time and the starlark
+# processor below turns ts / age_ms into the real reading time.
+[[inputs.mqtt_consumer]]
+  servers = ["tcp://mosquitto:1883"]
+  topics = ["sleep/+/+/+"]
+  username = "${MQTT_USER}"
+  password = "${MQTT_PASSWORD}"
+  qos = 0
+  data_format = "json_v2"
+  [[inputs.mqtt_consumer.topic_parsing]]
+    topic = "sleep/+/+/+"
+    measurement = "_/_/_/measurement"
+    tags = "_/room/device/_"
+  [[inputs.mqtt_consumer.json_v2]]
+    [[inputs.mqtt_consumer.json_v2.object]]
+      path = "@this"
+
+# Nightly summaries from the scorer
+[[inputs.mqtt_consumer]]
+  servers = ["tcp://mosquitto:1883"]
+  topics = ["sleep/summary/night"]
+  username = "${MQTT_USER}"
+  password = "${MQTT_PASSWORD}"
+  qos = 1
+  data_format = "json_v2"
+  name_override = "night_summary"
+  [[inputs.mqtt_consumer.json_v2]]
+    timestamp_path = "ts"
+    timestamp_format = "unix_ms"
+    [[inputs.mqtt_consumer.json_v2.tag]]
+      path = "night"
+    [[inputs.mqtt_consumer.json_v2.object]]
+      path = "@this"
+      excluded_keys = ["ts", "night"]
+
+# JSON "60" is an int but "60.5" is a float, and InfluxDB rejects a field whose type changes
+# (ArduinoJson prints 60.0 as 60). Store every number as a float so points are never dropped.
+[[processors.starlark]]
+  source = '''
+def apply(metric):
+    # Reading time: "age_ms" = Pi arrival time minus the age; "ts" = the node's own clock (older sketches).
+    if "age_ms" in metric.fields:
+        metric.time = metric.time - int(metric.fields.pop("age_ms")) * 1000000
+    elif "ts" in metric.fields and metric.name != "night_summary":
+        metric.time = int(metric.fields.pop("ts")) * 1000000
+    for k, v in list(metric.fields.items()):
+        if type(v) == "int":
+            metric.fields[k] = float(v)
+    return metric
+'''
+
+[[outputs.influxdb_v2]]
+  urls = ["http://influxdb:8086"]
+  token = "${INFLUX_TOKEN}"
+  organization = "home"
+  bucket = "sleep"
+

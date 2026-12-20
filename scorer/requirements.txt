@@ -1,0 +1,5 @@
+influxdb-client>=1.45
+pandas
+numpy
+paho-mqtt>=2.0
+# For EEG staging later: yasa, mne

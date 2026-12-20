@@ -1,0 +1,115 @@
+# Sleep monitor stack for Raspberry Pi 4/5 (64-bit Raspberry Pi OS only: InfluxDB 2 has no 32-bit ARM image)
+# First run: ./scripts/setup_pi.sh   (creates .env, the MQTT user, and starts everything)
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports: ["1883:1883"]
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - mosquitto-data:/mosquitto/data
+
+  influxdb:
+    image: influxdb:2.7
+    restart: unless-stopped
+    ports: ["8086:8086"]
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: ${INFLUX_USER}
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_PASSWORD}
+      DOCKER_INFLUXDB_INIT_ORG: home
+      DOCKER_INFLUXDB_INIT_BUCKET: sleep
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_TOKEN}
+    volumes:
+      - influx-data:/var/lib/influxdb2
+
+  telegraf:
+    image: telegraf:1.32
+    restart: unless-stopped
+    depends_on: [mosquitto, influxdb]
+    environment:
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      MQTT_USER: ${MQTT_USER}
+      MQTT_PASSWORD: ${MQTT_PASSWORD}
+    volumes:
+      - ./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+
+  grafana:
+    image: grafana/grafana-oss:latest
+    restart: unless-stopped
+    depends_on: [influxdb]
+    ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"     # read-only view without login (touchscreen kiosk, phones on the LAN)
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_DEFAULT_THEME: dark
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+
+  habits:
+    build: ./habits
+    restart: unless-stopped
+    depends_on: [mosquitto]
+    ports: ["8080:8080"]
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_USER: ${MQTT_USER}
+      MQTT_PASSWORD: ${MQTT_PASSWORD}
+    volumes:
+      - /etc/localtime:/etc/localtime:ro   # the night id (noon cutoff) must use the Pi's local time, not UTC
+
+  # Snore lab: label sound clips from the mic board and train a snore detector on YOUR snoring. Page on :8090.
+  # See snorelab/README.md. Clips and the model live in ./snorelab-data (audio is deleted once labeled).
+  snorelab:
+    build: ./snorelab
+    restart: unless-stopped
+    depends_on: [mosquitto]
+    ports: ["8090:8090"]
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_USER: ${MQTT_USER}
+      MQTT_PASSWORD: ${MQTT_PASSWORD}
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./snorelab-data:/data
+
+  # OPTIONAL: PMS5003 plugged into the Pi's USB (via its USB-to-serial adapter). See pms_usb/README.md.
+  # /dev is mounted (not one fixed device) so the sensor is found on any ttyUSB/ttyACM port, also after replugging.
+  pms5003:
+    build: ./pms_usb
+    profiles: ["pms-usb"]   # off by default: the PMS5003 is wired to the air node. Only for a USB-serial adapter.
+    restart: unless-stopped
+    depends_on: [mosquitto]
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_USER: ${MQTT_USER}
+      MQTT_PASSWORD: ${MQTT_PASSWORD}
+      PMS_PORT: ${PMS_PORT:-auto}
+    volumes:
+      - /dev:/dev
+    device_cgroup_rules:
+      - "c 188:* rmw"    # /dev/ttyUSB* (CP2102, CH340, FTDI adapters)
+      - "c 166:* rmw"    # /dev/ttyACM*
+
+  # Morning AI sleep review (runs once from cron, not a long-running service). See reviewer/README.md.
+  reviewer:
+    build: ./reviewer
+    profiles: ["jobs"]
+    depends_on: [influxdb]
+    environment:
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      REVIEW_MODEL: ${REVIEW_MODEL:-claude-opus-5-5}
+    volumes:
+      - /etc/localtime:/etc/localtime:ro   # night window uses the Pi's local time
+      - ./reviews:/app/reviews
+      - ./reviewer/stage_config.json:/app/stage_config.json:ro   # sleep-stage thresholds: edit, no rebuild needed
+
+volumes:
+  mosquitto-data:
+  influx-data:
+  grafana-data:

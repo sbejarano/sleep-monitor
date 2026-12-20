@@ -1,0 +1,4 @@
+bleak>=0.22
+brainflow>=5.12
+paho-mqtt>=2.0
+numpy

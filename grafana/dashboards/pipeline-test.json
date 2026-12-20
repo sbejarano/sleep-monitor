@@ -1,0 +1,620 @@
+{
+  "uid": "pipeline-test",
+  "title": "Pipeline test",
+  "tags": [
+    "sleep"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 5,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 99,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 2
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "## [Bedroom](/d/bedroom?orgId=1&kiosk) &nbsp;&nbsp;·&nbsp;&nbsp; [Last night](/d/last-night?orgId=1&kiosk) &nbsp;&nbsp;·&nbsp;&nbsp; **System**"
+      }
+    },
+    {
+      "id": 20,
+      "type": "stat",
+      "title": "Sensor health (last 15 min)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-sleep"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 2,
+        "w": 24,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-sleep"
+          },
+          "query": "from(bucket: \"sleep\") |> range(start: -15m) |> filter(fn: (r) => r._measurement == \"diag\" and r.device == \"air\" and r._field == \"sht31\") |> last() |> keep(columns: [\"_time\", \"_value\"]) |> set(key: \"_field\", value: \"sht31\")"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-sleep"
+          },
+          "query": "from(bucket: \"sleep\") |> range(start: -15m) |> filter(fn: (r) => r._measurement == \"diag\" and r.device == \"air\" and r._field == \"sgp41\") |> last() |> keep(columns: [\"_time\", \"_value\"]) |> set(key: \"_field\", value: \"sgp41\")"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-sleep"
+          },
+          "query": "from(bucket: \"sleep\") |> range(start: -15m) |> filter(fn: (r) => r._measurement == \"diag\" and r.device == \"air\" and r._field == \"scd41\") |> last() |> keep(columns: [\"_time\", \"_value\"]) |> set(key: \"_field\", value: \"scd41\")"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-sleep"
+          },
+          "query": "from(bucket: \"sleep\") |> range(start: -15m) |> filter(fn: (r) => r._measurement == \"diag\" and r.device == \"air\" and r._field == \"pms5003\") |> last() |> keep(columns: [\"_time\", \"_value\"]) |> set(key: \"_field\", value: \"pms5003\")"
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-sleep"
+          },
+          "query": "from(bucket: \"sleep\") |> range(start: -15m) |> filter(fn: (r) => r._measurement == \"diag\" and r.device == \"air\" and r._field == \"tsl2591\") |> last() |> keep(columns: [\"_time\", \"_value\"]) |> set(key: \"_field\", value: \"tsl2591\")"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-sleep"
+          },
+          "query": "from(bucket: \"sleep\") |> range(start: -15m) |> filter(fn: (r) => r._measurement == \"diag\" and r.device == \"mics\" and r._field == \"mic_l\") |> last() |> keep(columns: [\"_time\", \"_value\"]) |> set(key: \"_field\", value: \"mic_l\")"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-sleep"
+          },
+          "query": "from(bucket: \"sleep\") |> range(start: -15m) |> filter(fn: (r) => r._measurement == \"diag\" and r.device == \"mics\" and r._field == \"mic_r\") |> last() |> keep(columns: [\"_time\", \"_value\"]) |> set(key: \"_field\", value: \"mic_r\")"
+        },
+        {
+          "refId": "H",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-sleep"
+          },
+          "query": "from(bucket: \"sleep\") |> range(start: -15m) |> filter(fn: (r) => r._measurement == \"diag\" and r.device == \"radar\" and r._field == \"radar\") |> last() |> keep(columns: [\"_time\", \"_value\"]) |> set(key: \"_field\", value: \"radar\")"
+        },
+        {
+          "refId": "I",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-sleep"
+          },
+          "query": "from(bucket: \"sleep\") |> range(start: -15m) |> filter(fn: (r) => r._measurement == \"diag\" and r.device == \"air\" and r._field == \"o2\") |> last() |> keep(columns: [\"_time\", \"_value\"]) |> set(key: \"_field\", value: \"o2\")"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "OK",
+                  "color": "green",
+                  "index": 0
+                },
+                "0": {
+                  "text": "PROBLEM",
+                  "color": "red",
+                  "index": 1
+                },
+                "-1": {
+                  "text": "OFF",
+                  "color": "text",
+                  "index": 2
+                }
+              }
+            }
+          ],
+          "noValue": "no report"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "SHT31 temp/RH"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "SGP41 VOC/NOx"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "SCD41 CO₂"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "PMS5003 particles"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "E"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mic L"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "F"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mic R"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "G"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "TSL2591 light"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "H"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Radar MR60BHA2"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "I"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "O₂ sensor"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "vertical",
+        "text": {
+          "titleSize": 16,
+          "valueSize": 28
+        }
+      }
+    },
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Last message (s ago)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-sleep"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-sleep"
+          },
+          "query": "from(bucket: \"sleep\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"heartbeat\" and r.device == \"test\") |> filter(fn: (r) => r._field == \"count\") |> last() |> map(fn: (r) => ({_time: r._time, _value: float(v: uint(v: now()) - uint(v: r._time)) / 1000000000.0}))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Messages in range",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-sleep"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 7,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-sleep"
+          },
+          "query": "from(bucket: \"sleep\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"heartbeat\" and r.device == \"test\") |> filter(fn: (r) => r._field == \"count\") |> count()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Wi-Fi RSSI (test)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-sleep"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 7,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-sleep"
+          },
+          "query": "from(bucket: \"sleep\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"status\") |> filter(fn: (r) => r.device == \"test\" and r._field == \"rssi\") |> last()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dBm"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Dropped (test)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-sleep"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 7,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-sleep"
+          },
+          "query": "from(bucket: \"sleep\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"status\") |> filter(fn: (r) => r.device == \"test\" and r._field == \"dropped\") |> last()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Fake signals (1 s from core 0)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-sleep"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-sleep"
+          },
+          "query": "from(bucket: \"sleep\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"heartbeat\" and r.device == \"test\") |> filter(fn: (r) => r._field == \"fake_breath\" or r._field == \"fake_temp_c\")"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Chip temperature",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-sleep"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 11,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-sleep"
+          },
+          "query": "from(bucket: \"sleep\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"heartbeat\" and r.device == \"test\") |> filter(fn: (r) => r._field == \"temp_chip_c\") |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "showPoints": "never"
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Node health: RSSI per node",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-sleep"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-sleep"
+          },
+          "query": "from(bucket: \"sleep\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"status\") |> filter(fn: (r) => r._field == \"rssi\") |> keep(columns: [\"_time\",\"_value\",\"device\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "showPoints": "never"
+          },
+          "unit": "dBm"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Node health: queued / dropped per node",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-sleep"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 19,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-sleep"
+          },
+          "query": "from(bucket: \"sleep\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"status\") |> filter(fn: (r) => r._field == \"queued\" or r._field == \"dropped\") |> keep(columns: [\"_time\",\"_value\",\"_field\",\"device\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    }
+  ]
+}

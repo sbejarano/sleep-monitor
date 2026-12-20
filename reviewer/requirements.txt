@@ -1,0 +1,2 @@
+anthropic>=2.19
+influxdb-client>=1.45

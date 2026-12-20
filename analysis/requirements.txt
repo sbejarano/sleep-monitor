@@ -1,0 +1,4 @@
+influxdb-client>=1.45
+pandas
+numpy
+scipy

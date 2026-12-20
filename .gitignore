@@ -1,0 +1,7 @@
+.env
+secrets.h
+mosquitto/config/passwd
+__pycache__/
+.venv/
+reviews/
+snorelab-data/

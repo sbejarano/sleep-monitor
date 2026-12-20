@@ -1,0 +1,27 @@
+{
+  "breath_valid": [
+    8,
+    30
+  ],
+  "hr_valid": [
+    40,
+    105
+  ],
+  "breath_outlier_rpm": 6,
+  "hr_outlier_bpm": 20,
+  "min_samples_per_min": 10,
+  "fill_gap_min": 5,
+  "move_factor": 4.0,
+  "wake_move_minutes": 2,
+  "wake_hr_above_median": 12,
+  "onset_still_min": 10,
+  "deep_window_min": 7,
+  "deep_breath_cv_max": 0.06,
+  "deep_hr_sd_max": 2.5,
+  "deep_hr_pctl_max": 50,
+  "deep_still_margin_min": 3,
+  "deep_min_run": 5,
+  "deep_min_window_coverage": 0.6,
+  "awakening_min": 2,
+  "min_coverage_pct": 40
+}

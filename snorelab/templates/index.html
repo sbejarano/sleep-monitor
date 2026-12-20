@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snore lab</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #111217; color: #d8d9da; margin: 0 auto; max-width: 860px; padding: 16px; }
+  h1 { font-size: 22px; margin: 0 0 4px } h2 { font-size: 16px; margin: 24px 0 8px; color: #fff }
+  .muted { color: #8e8e8e; font-size: 13px }
+  .card { background: #181b1f; border: 1px solid #2a2d33; border-radius: 8px; padding: 12px 14px; margin: 10px 0 }
+  .tally { display: flex; gap: 10px; flex-wrap: wrap } .tally div { background: #22252b; border-radius: 6px; padding: 8px 12px }
+  .tally b { display: block; font-size: 20px; color: #fff }
+  button { font: inherit; border: 0; border-radius: 6px; padding: 9px 14px; cursor: pointer; color: #fff; background: #3d71d9 }
+  button.snore { background: #c4661f } button.breathing { background: #3d71d9 } button.other { background: #5a5f69 }
+  button.delete { background: transparent; color: #8e8e8e; padding: 9px 6px } button:disabled { opacity: .5 }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid #2a2d33 }
+  .row audio { height: 36px; flex: 1 1 260px } .meta { flex: 1 1 100%; font-size: 13px; color: #aaa }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 6px; border-radius: 4px; background: #2a2d33; margin-left: 4px }
+  .tag.bed { background: #1f4d2e } .tag.guess { background: #5c3412 }
+  .switch { display: flex; align-items: center; gap: 10px }
+  .ok { color: #73bf69 } .warn { color: #ff9830 }
+</style></head><body>
+<h1>Snore lab</h1>
+<div class="muted">Teach the system what <i>your</i> snoring sounds like. Listen to each clip and tap what it is.
+  Audio is deleted as soon as you label a clip, and unlabeled clips are deleted after a week.</div>
+
+<div class="card">
+  <div class="tally">
+    <div>Snores<b>{{ tally.snore }}</b></div><div>Breathing<b>{{ tally.breathing }}</b></div>
+    <div>Other<b>{{ tally.other }}</b></div><div>Auto "away"<b>{{ tally.auto }}</b></div>
+    <div>Waiting<b>{{ waiting }}</b></div>
+  </div>
+  <p class="muted">Aim for about 200 snores and as many other sounds (coughs, turning over, talking, the room).
+    "Auto away" are sounds heard while the radar saw nobody in bed: they count as "not a snore" for free.</p>
+</div>
+
+<div class="card switch">
+  <button id="collectBtn" onclick="setCollect({{ 'false' if collect else 'true' }})">{{ 'Stop collecting clips' if collect else 'Start collecting clips' }}</button>
+  <span class="muted">{% if collect %}<span class="warn">Collecting:</span> the mic board sends 3 s of audio around each sound.
+    {% else %}Not collecting: the board sends only sound fingerprints (no audio) for in-bed sounds.{% endif %}</span>
+</div>
+
+<div class="card">
+  <div class="switch">
+    <button onclick="train(this)">Train model</button>
+    <span class="muted">Needs {{ min_per_class }}+ snores and {{ min_per_class }}+ other sounds. Takes a few seconds.</span>
+  </div>
+  <div id="trainOut" style="margin-top:8px">
+  {% if meta %}
+    Model trained {{ meta.trained_at }} on {{ meta.snores }} snores and {{ meta.others }} other sounds.
+    Tested on clips it hadn't seen: it catches <b>{{ (meta.recall*100)|round|int }}%</b> of snores, and
+    <b>{{ (meta.precision*100)|round|int }}%</b> of what it calls a snore really is one.
+    <span class="muted">({{ meta.fp }} false alarms, {{ meta.fn }} missed snores)</span>
+  {% else %}<span class="muted">No model yet: the simple built-in rule is used until you train one.</span>{% endif %}
+  </div>
+</div>
+
+<h2>Label these ({{ queue|length }} of {{ waiting }}) <label class="muted" style="font-weight:normal"><input type="checkbox" id="auto" checked> play next automatically</label></h2>
+<div class="muted">In-bed sounds first, newest first. Tags: <span class="tag bed">in bed</span> heard while counting was on,
+  <span class="tag guess">rule: snore</span> the current rule's guess{% if meta %}, % = the model's snore probability{% endif %}.</div>
+<div id="queue">
+{% for e in queue %}
+  <div class="row" id="r{{ e.id }}">
+    <div class="meta">{{ fmt(e.ts) }} · {{ (e.dur/1000)|round(1) }} s · {{ (e.peak - e.floor)|round|int }} dB above the room
+      {% if e.bed >= 1 %}<span class="tag bed">in bed</span>{% endif %}
+      {% if e.rule %}<span class="tag guess">rule: snore</span>{% endif %}
+      {% if e.prob is not none %}<span class="tag">{{ (e.prob*100)|round|int }}%</span>{% endif %}</div>
+    <audio controls preload="none" src="/clip/{{ e.id }}.wav"></audio>
+    {% for l in labels %}<button class="{{ l }}" onclick="lab({{ e.id }}, '{{ l }}')">{{ l|capitalize }}</button>{% endfor %}
+    <button class="delete" title="Not useful, throw it away" onclick="lab({{ e.id }}, 'delete')">✕</button>
+  </div>
+{% else %}
+  <p class="muted">Nothing waiting. Clips appear here after the mic board hears sounds while collecting is on.</p>
+{% endfor %}
+</div>
+{% if waiting > queue|length %}<p><button class="other" onclick="location.reload()">Load more</button></p>{% endif %}
+
+{% if recent %}
+<h2>Recently labeled <span class="muted" style="font-weight:normal">(tap to fix a mistake; the audio is already gone)</span></h2>
+{% for r in recent %}
+  <div class="row" style="padding:6px 0"><span class="meta" style="flex:1 1 auto">{{ fmt(r.ts) }} · <b>{{ r.label }}</b></span>
+  {% for l in labels %}{% if l != r.label %}<button class="{{ l }}" style="padding:5px 9px;font-size:13px" onclick="relab({{ r.id }}, '{{ l }}', this)">{{ l }}</button>{% endif %}{% endfor %}</div>
+{% endfor %}
+{% endif %}
+
+<script>
+async function post(url, body) {
+  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  return r.json();
+}
+async function lab(id, label) {
+  const row = document.getElementById('r' + id);
+  row.querySelectorAll('button').forEach(b => b.disabled = true);
+  row.querySelector('audio').pause();
+  await post('/label', {id, label});
+  const next = row.nextElementSibling;
+  row.remove();
+  if (next && document.getElementById('auto').checked) { const a = next.querySelector('audio'); if (a) a.play(); }
+}
+async function relab(id, label, btn) { await post('/label', {id, label}); btn.parentElement.querySelector('b').textContent = label; }
+async function setCollect(on) { await post('/collect', {on}); location.reload(); }
+async function train(btn) {
+  btn.disabled = true; btn.textContent = 'Training...';
+  const r = await post('/train', {});
+  document.getElementById('trainOut').textContent = r.ok
+    ? `Trained on ${r.snores} snores and ${r.others} other sounds: catches ${Math.round(r.recall*100)}% of snores, ${Math.round(r.precision*100)}% of its "snore" calls are right. New sounds are scored from now on.`
+    : r.error;
+  btn.disabled = false; btn.textContent = 'Train model';
+}
+</script>
+</body></html>
